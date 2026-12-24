@@ -7,7 +7,10 @@ COPY package.json package-lock.json* ./
 RUN if [ -f package-lock.json ]; then npm ci --omit=dev; else npm install --omit=dev --no-audit --no-fund; fi
 
 FROM base AS runner
-RUN apk add --no-cache libstdc++
+# 실행에는 npm 이 필요 없다. 번들된 옛 의존성(cross-spawn 등)이 취약점으로 잡혀 지운다
+RUN apk upgrade --no-cache \
+ && apk add --no-cache libstdc++ \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 WORKDIR /app
 ENV NODE_ENV=production
 
