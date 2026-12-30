@@ -99,3 +99,20 @@ test('health endpoint', async ({ request }) => {
   expect(r.ok()).toBeTruthy();
   expect(await r.json()).toEqual({ ok: true });
 });
+
+test('login prompt when the gate rejects a write', async ({ page }) => {
+  let accept;
+  await page.route('**/api/galleries/*', (route) => {
+    accept = route.request().headers().accept;
+    return route.fulfill({ status: 401, contentType: 'application/json', body: '{}' });
+  });
+  await page.goto('/admin.html');
+  await expect(page.locator('#login-bar')).toBeHidden();
+  const before = await page.locator('#gallery-name').inputValue();
+  await page.fill('#gallery-name', 'blocked');
+  await page.locator('#gallery-name').blur();
+  await expect(page.locator('#login-bar')).toBeVisible();
+  await expect(page.locator('#login-link')).toHaveAttribute('href', /member-oauth2\/start\?rd=.*admin\.html$/);
+  await expect(page.locator('#gallery-name')).toHaveValue(before);
+  expect(accept).toBe('application/json');
+});

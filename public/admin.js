@@ -609,6 +609,15 @@ $('room-select').addEventListener('change', async (e) => {
   }
 });
 
+const LOGIN_URL = 'https://auth.cola.io.kr/member-oauth2/start?rd=';
+$('login-link').href = LOGIN_URL + encodeURIComponent(location.origin + location.pathname);
+$('login-link').addEventListener('click', () => { $('login-bar').hidden = true; });
+window.addEventListener('login-required', () => {
+  $('login-bar').hidden = false;
+  // 실패한 선택이 화면에 남지 않게 서버에 저장된 값으로 되돌린다.
+  renderGallerySelect();
+});
+
 $('new-gallery').addEventListener('click', newGallery);
 $('delete-gallery').addEventListener('click', delGallery);
 $('add-artwork').addEventListener('click', openAdd);
