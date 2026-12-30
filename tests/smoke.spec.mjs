@@ -116,3 +116,19 @@ test('login prompt when the gate rejects a write', async ({ page }) => {
   await expect(page.locator('#gallery-name')).toHaveValue(before);
   expect(accept).toBe('application/json');
 });
+
+test('login prompt when the gate rejects a backup export', async ({ page }) => {
+  let accept;
+  await page.route('**/api/export', (route) => {
+    accept = route.request().headers().accept;
+    return route.fulfill({ status: 401, contentType: 'application/json', body: '{}' });
+  });
+  await page.goto('/admin.html');
+  await page.click('#export-btn');
+  await expect(page.locator('#login-bar')).toBeVisible();
+  expect(accept).toBe('application/json');
+  await page.unroute('**/api/export');
+  const download = page.waitForEvent('download');
+  await page.click('#export-btn');
+  expect((await download).suggestedFilename()).toMatch(/^whitecube-backup-/);
+});

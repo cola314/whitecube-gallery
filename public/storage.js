@@ -13,8 +13,8 @@ async function _refresh() {
 
 export class LoginRequiredError extends Error {}
 
-// 쓰기 요청은 서버 앞 로그인 관문을 지난다. Accept 가 JSON 이어야 관문이 로그인 화면으로 보내지 않고 401 을 준다.
-async function _write(url, options) {
+// 쓰기 요청과 백업 내보내기는 서버 앞 로그인 관문을 지난다. Accept 가 JSON 이어야 관문이 로그인 화면으로 보내지 않고 401 을 준다.
+async function _gated(url, options) {
   const res = await fetch(url, {
     ...options,
     headers: { Accept: 'application/json', ...options.headers }
@@ -45,7 +45,7 @@ export function getActiveGallery(state) {
 }
 
 export async function setActiveGallery(id) {
-  const res = await _write(`/api/galleries/${id}`, {
+  const res = await _gated(`/api/galleries/${id}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ isActive: true })
@@ -55,7 +55,7 @@ export async function setActiveGallery(id) {
 }
 
 export async function createGallery(name, roomId) {
-  const res = await _write('/api/galleries', {
+  const res = await _gated('/api/galleries', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ name, roomId })
@@ -67,7 +67,7 @@ export async function createGallery(name, roomId) {
 }
 
 export async function updateGalleryMeta(id, patch) {
-  const res = await _write(`/api/galleries/${id}`, {
+  const res = await _gated(`/api/galleries/${id}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(patch)
@@ -77,7 +77,7 @@ export async function updateGalleryMeta(id, patch) {
 }
 
 export async function deleteGallery(id) {
-  const res = await _write(`/api/galleries/${id}`, { method: 'DELETE' });
+  const res = await _gated(`/api/galleries/${id}`, { method: 'DELETE' });
   if (!res.ok) throw new Error('deleteGallery failed');
   await _refresh();
 }
@@ -99,7 +99,7 @@ function _formData(data, imageBlob, imageDims) {
 }
 
 export async function createArtwork(galleryId, data, imageBlob, imageDims) {
-  const res = await _write(`/api/galleries/${galleryId}/artworks`, {
+  const res = await _gated(`/api/galleries/${galleryId}/artworks`, {
     method: 'POST',
     body: _formData(data, imageBlob, imageDims)
   });
@@ -110,7 +110,7 @@ export async function createArtwork(galleryId, data, imageBlob, imageDims) {
 }
 
 export async function updateArtwork(id, data, imageBlob, imageDims) {
-  const res = await _write(`/api/artworks/${id}`, {
+  const res = await _gated(`/api/artworks/${id}`, {
     method: 'PATCH',
     body: _formData(data, imageBlob, imageDims)
   });
@@ -119,7 +119,7 @@ export async function updateArtwork(id, data, imageBlob, imageDims) {
 }
 
 export async function deleteArtwork(id) {
-  const res = await _write(`/api/artworks/${id}`, { method: 'DELETE' });
+  const res = await _gated(`/api/artworks/${id}`, { method: 'DELETE' });
   if (!res.ok) throw new Error('deleteArtwork failed');
   await _refresh();
 }
@@ -163,13 +163,13 @@ export async function processImageFile(file, maxDim = 2048) {
 }
 
 export async function exportAll() {
-  const res = await fetch('/api/export');
+  const res = await _gated('/api/export', {});
   if (!res.ok) throw new Error('export failed');
   return await res.json();
 }
 
 export async function importAll(payload) {
-  const res = await _write('/api/import', {
+  const res = await _gated('/api/import', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload)
